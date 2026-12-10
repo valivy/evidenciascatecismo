@@ -1,0 +1,2059 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>deer · Organizador Inteligente de Evidencias</title>
+
+  <!-- Tipografías delicadas y legibles: Quicksand para títulos y Plus Jakarta Sans para lectura/tablas -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Quicksand', 'sans-serif'],
+            sans: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            forest: {
+              cream: '#FAF7F2',
+              warm: '#FFFDF9',
+              beige: '#F2ECE1',
+              sand: '#E6DEC8',
+              sage: '#8DA388',
+              sageLight: '#DCE5D9',
+              moss: '#5F775A',
+              mossDark: '#475B43',
+              hazelnut: '#5C4B3E',
+              hazelnutLight: '#8C7868',
+              blush: '#E8B8B0',
+              blushLight: '#F7E5E2',
+            }
+          },
+          boxShadow: {
+            'soft': '0 10px 30px -10px rgba(92, 75, 62, 0.08)',
+            'card': '0 4px 20px -4px rgba(92, 75, 62, 0.06)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- PDF.js para lectura real de contenido PDF y renderizado para OCR -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script>
+    if (window.pdfjsLib) {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+  </script>
+
+  <!-- Tesseract.js para OCR real en documentos escaneados -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
+  <style>
+    body {
+      background-color: #FAF7F2;
+      color: #5C4B3E;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-image: 
+        radial-gradient(circle at 12% 18%, rgba(141, 163, 136, 0.09) 0%, transparent 28%),
+        radial-gradient(circle at 88% 82%, rgba(232, 184, 176, 0.12) 0%, transparent 32%);
+      background-attachment: fixed;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Quicksand', sans-serif;
+    }
+
+    /* Animaciones sutiles del Venadito */
+    @keyframes earWiggleLeft {
+      0%, 88%, 100% { transform: rotate(0deg); }
+      92% { transform: rotate(-6deg); }
+      96% { transform: rotate(2deg); }
+    }
+    @keyframes earWiggleRight {
+      0%, 85%, 100% { transform: rotate(0deg); }
+      90% { transform: rotate(6deg); }
+      95% { transform: rotate(-2deg); }
+    }
+    @keyframes deerBlink {
+      0%, 94%, 100% { transform: scaleY(1); }
+      97% { transform: scaleY(0.1); }
+    }
+    @keyframes floatGentle {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+
+    .deer-ear-left {
+      transform-origin: 36px 46px;
+      animation: earWiggleLeft 7s infinite ease-in-out;
+    }
+    .deer-ear-right {
+      transform-origin: 64px 46px;
+      animation: earWiggleRight 8.5s infinite ease-in-out;
+    }
+    .deer-eye {
+      transform-origin: center 58px;
+      animation: deerBlink 5.5s infinite ease-in-out;
+    }
+    .animate-float {
+      animation: floatGentle 4s ease-in-out infinite;
+    }
+
+    /* Scrollbar delicado */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F2ECE1;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #C8D1C2;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #8DA388;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-forest-sageLight selection:text-forest-hazelnut">
+
+  <!-- Barra de notificaciones amigables (Toast) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Pantalla de Bienvenida / Modal inicial si es primera visita en sesión -->
+  <div id="welcome-banner" class="hidden fixed inset-0 z-40 bg-forest-hazelnut/30 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-forest-warm border border-forest-sand rounded-3xl max-w-lg w-full p-7 sm:p-9 shadow-soft text-center relative overflow-hidden">
+      <!-- Decoración botánica superior -->
+      <div class="absolute -top-6 -left-6 text-forest-sage/20 pointer-events-none">
+        <svg width="120" height="120" viewBox="0 0 100 100" fill="currentColor"><path d="M50 10 C30 30, 20 60, 50 90 C80 60, 70 30, 50 10 Z"/></svg>
+      </div>
+      <div class="absolute -bottom-6 -right-6 text-forest-blush/30 pointer-events-none">
+        <svg width="110" height="110" viewBox="0 0 100 100" fill="currentColor"><circle cx="50" cy="50" r="35"/></svg>
+      </div>
+
+      <div class="w-28 h-28 mx-auto mb-4 animate-float" id="welcome-deer-slot"></div>
+      <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-forest-sageLight/60 text-forest-mossDark text-xs font-semibold mb-2">
+        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Papelería Académica del Bosque
+      </span>
+      <h1 class="text-3xl font-bold text-forest-hazelnut mb-2">Bienvenido a <span class="text-forest-moss">deer</span></h1>
+      <p class="text-forest-hazelnutLight text-sm sm:text-base leading-relaxed mb-6">
+        Tu asistente docente tranquilo y ordenado. Sube las evidencias en PDF; nuestro pequeño venadito leerá el nombre del archivo o su contenido mediante OCR y organizará cada entrega en su carpeta correspondiente.
+      </p>
+      <button onclick="dismissWelcome()" class="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-forest-moss hover:bg-forest-mossDark text-white font-semibold shadow-card transition-all cursor-pointer">
+        Comenzar a organizar
+      </button>
+    </div>
+  </div>
+
+  <!-- Encabezado Principal -->
+  <header class="sticky top-0 z-30 bg-forest-warm/90 backdrop-blur-md border-b border-forest-sand/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 py-3 flex items-center justify-between gap-4">
+      <!-- Marca y Mascota -->
+      <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('dashboard')">
+        <div class="w-11 h-11 rounded-2xl bg-forest-beige border border-forest-sand flex items-center justify-center p-1 shadow-xs" id="header-deer-slot"></div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-display font-bold text-2xl tracking-tight text-forest-hazelnut">deer</span>
+            <span class="hidden sm:inline-block text-[11px] font-medium px-2 py-0.5 rounded-full bg-forest-sageLight/70 text-forest-mossDark">Evidencias</span>
+          </div>
+          <p class="text-xs text-forest-hazelnutLight hidden sm:block">Archivo docente inteligente</p>
+        </div>
+      </div>
+
+      <!-- Navegación Principal -->
+      <nav class="flex items-center gap-1 sm:gap-2 bg-forest-beige/80 p-1.5 rounded-2xl border border-forest-sand/60 overflow-x-auto max-w-full">
+        <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all whitespace-nowrap cursor-pointer">
+          <i data-lucide="layout-grid" class="w-4 h-4"></i>
+          <span>Panel</span>
+        </button>
+        <button onclick="switchTab('folders')" data-tab="folders" class="nav-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all whitespace-nowrap cursor-pointer">
+          <i data-lucide="folder-heart" class="w-4 h-4"></i>
+          <span>Carpetas</span>
+        </button>
+        <button onclick="switchTab('registry')" data-tab="registry" class="nav-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all whitespace-nowrap cursor-pointer">
+          <i data-lucide="table" class="w-4 h-4"></i>
+          <span>Registro General</span>
+        </button>
+        <button onclick="switchTab('pending')" data-tab="pending" class="nav-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all whitespace-nowrap cursor-pointer relative">
+          <i data-lucide="help-circle" class="w-4 h-4"></i>
+          <span>Pendientes</span>
+          <span id="nav-pending-badge" class="hidden ml-0.5 px-1.5 py-0.2 text-[10px] font-bold rounded-full bg-forest-blush text-forest-hazelnut">0</span>
+        </button>
+        <button onclick="switchTab('history')" data-tab="history" class="nav-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all whitespace-nowrap cursor-pointer">
+          <i data-lucide="history" class="w-4 h-4"></i>
+          <span class="hidden md:inline">Historial</span>
+        </button>
+      </nav>
+
+      <!-- Estado de sincronización segura -->
+      <div class="hidden lg:flex items-center gap-2 text-xs text-forest-hazelnutLight bg-forest-beige/60 px-3 py-1.5 rounded-xl border border-forest-sand/60" title="Almacenamiento persistente y privado activo">
+        <span id="sync-dot" class="w-2 h-2 rounded-full bg-forest-moss animate-pulse"></span>
+        <span id="sync-label">Bosque sincronizado</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Contenido Principal -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
+
+    <!-- ==================== VISTA 1: PANEL PRINCIPAL (DASHBOARD) ==================== -->
+    <section id="view-dashboard" class="space-y-8">
+      
+      <!-- Tarjetas de Resumen Real -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+        <!-- Estudiantes registrados -->
+        <div onclick="switchTab('folders')" class="bg-forest-warm hover:bg-white border border-forest-sand rounded-3xl p-5 shadow-card transition-all cursor-pointer group">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-semibold uppercase tracking-wider text-forest-hazelnutLight">Estudiantes</span>
+            <div class="w-10 h-10 rounded-2xl bg-forest-sageLight/70 text-forest-mossDark flex items-center justify-center group-hover:scale-105 transition-transform">
+              <i data-lucide="users" class="w-5 h-5"></i>
+            </div>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span id="stat-students" class="font-display text-3xl font-bold text-forest-hazelnut">0</span>
+            <span class="text-xs text-forest-hazelnutLight">carpetas activas</span>
+          </div>
+        </div>
+
+        <!-- Evidencias recibidas -->
+        <div onclick="switchTab('registry')" class="bg-forest-warm hover:bg-white border border-forest-sand rounded-3xl p-5 shadow-card transition-all cursor-pointer group">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-semibold uppercase tracking-wider text-forest-hazelnutLight">Evidencias</span>
+            <div class="w-10 h-10 rounded-2xl bg-forest-beige text-forest-hazelnut flex items-center justify-center group-hover:scale-105 transition-transform">
+              <i data-lucide="file-check-2" class="w-5 h-5"></i>
+            </div>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span id="stat-evidences" class="font-display text-3xl font-bold text-forest-hazelnut">0</span>
+            <span class="text-xs text-forest-hazelnutLight">archivos organizados</span>
+          </div>
+        </div>
+
+        <!-- Pendientes de identificar -->
+        <div onclick="switchTab('pending')" class="bg-forest-warm hover:bg-white border border-forest-sand rounded-3xl p-5 shadow-card transition-all cursor-pointer group">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-semibold uppercase tracking-wider text-forest-hazelnutLight">Por confirmar</span>
+            <div class="w-10 h-10 rounded-2xl bg-forest-blushLight text-forest-hazelnut flex items-center justify-center group-hover:scale-105 transition-transform">
+              <i data-lucide="sparkles" class="w-5 h-5"></i>
+            </div>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span id="stat-pending" class="font-display text-3xl font-bold text-forest-hazelnut">0</span>
+            <span class="text-xs text-forest-hazelnutLight">pendientes de revisar</span>
+          </div>
+        </div>
+
+        <!-- Método de Identificación -->
+        <div class="bg-forest-beige/70 border border-forest-sand rounded-3xl p-5 shadow-card flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-forest-mossDark">Clasificación 2 Etapas</span>
+            <i data-lucide="leaf" class="w-4 h-4 text-forest-moss"></i>
+          </div>
+          <p class="text-xs text-forest-hazelnut leading-relaxed mt-2">
+            <strong>1.</strong> Lectura inmediata del nombre del PDF.<br>
+            <strong>2.</strong> Lectura interna y OCR si el nombre es genérico.
+          </p>
+        </div>
+      </div>
+
+      <!-- Zona Principal de Carga Drag & Drop con Venadito -->
+      <div class="bg-forest-warm border border-forest-sand rounded-3xl p-6 sm:p-8 shadow-soft">
+        <div class="flex flex-col md:flex-row items-center justify-between gap-4 mb-5">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-bold text-forest-hazelnut flex items-center gap-2">
+              <span>Recepción de Evidencias</span>
+              <span class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-forest-sageLight text-forest-mossDark">PDF · Digital o Escaneado</span>
+            </h2>
+            <p class="text-sm text-forest-hazelnutLight mt-1">
+              Arrastra uno o varios archivos PDF aquí. El venadito identificará al estudiante y lo guardará en su carpeta sin duplicados.
+            </p>
+          </div>
+          <button onclick="document.getElementById('bulk-pdf-input').click()" class="px-5 py-3 rounded-2xl bg-forest-moss hover:bg-forest-mossDark text-white text-sm font-semibold shadow-xs transition-all flex items-center gap-2 cursor-pointer shrink-0">
+            <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+            <span>Seleccionar archivos PDF</span>
+          </button>
+          <input type="file" id="bulk-pdf-input" accept=".pdf,application/pdf" multiple class="hidden" onchange="handleBulkFilesSelected(this.files)" />
+        </div>
+
+        <!-- Dropzone -->
+        <div id="dropzone"
+             ondragover="handleDragOver(event)"
+             ondragleave="handleDragLeave(event)"
+             ondrop="handleDrop(event)"
+             onclick="document.getElementById('bulk-pdf-input').click()"
+             class="border-2 border-dashed border-forest-sage/70 hover:border-forest-moss bg-forest-cream/70 hover:bg-forest-sageLight/20 rounded-3xl p-8 sm:p-10 text-center transition-all cursor-pointer group">
+          
+          <div class="w-24 h-24 mx-auto mb-3 transition-transform group-hover:scale-105" id="dropzone-deer-slot"></div>
+          
+          <p class="font-display font-bold text-lg text-forest-hazelnut mb-1">
+            Suelta aquí las evidencias estudiantiles en PDF
+          </p>
+          <p class="text-xs sm:text-sm text-forest-hazelnutLight max-w-md mx-auto">
+            Si el nombre del archivo incluye el nombre del alumno (ej. <span class="font-mono text-forest-mossDark">Evidencia_Fatima_Margarita.pdf</span>), se clasificará al instante. De lo contrario, se leerá el interior del documento.
+          </p>
+        </div>
+
+        <!-- Cola de Procesamiento en Tiempo Real -->
+        <div id="processing-queue-wrapper" class="hidden mt-6 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-forest-hazelnut flex items-center gap-2">
+              <i data-lucide="loader-2" class="w-4 h-4 text-forest-moss animate-spin"></i>
+              <span>Progreso de análisis y organización</span>
+            </h3>
+            <button onclick="clearCompletedQueue()" class="text-xs text-forest-hazelnutLight hover:text-forest-hazelnut underline cursor-pointer">Limpiar completados</button>
+          </div>
+          <div id="processing-queue" class="space-y-2.5 max-h-64 overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+
+      <!-- Sección Inferior: Buscador rápido + Carpetas recientes + Últimas evidencias -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Acceso rápido a carpetas de estudiantes -->
+        <div class="lg:col-span-7 bg-forest-warm border border-forest-sand rounded-3xl p-6 shadow-card flex flex-col">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+            <div>
+              <h3 class="text-lg font-bold text-forest-hazelnut flex items-center gap-2">
+                <i data-lucide="folder-open" class="w-5 h-5 text-forest-moss"></i>
+                <span>EVIDENCIAS ESTUDIANTILES</span>
+              </h3>
+              <p class="text-xs text-forest-hazelnutLight">Carpetas individuales creadas automáticamente</p>
+            </div>
+            <div class="relative w-full sm:w-60">
+              <i data-lucide="search" class="w-4 h-4 text-forest-hazelnutLight absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input type="text" id="dashboard-search" oninput="renderDashboard()" placeholder="Buscar estudiante..." class="w-full pl-9 pr-3.5 py-2 text-xs sm:text-sm rounded-xl bg-forest-cream border border-forest-sand focus:outline-none focus:border-forest-moss text-forest-hazelnut" />
+            </div>
+          </div>
+
+          <div id="dashboard-folders-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1">
+            <!-- Renderizado dinámico -->
+          </div>
+        </div>
+
+        <!-- Últimas evidencias recibidas -->
+        <div class="lg:col-span-5 bg-forest-warm border border-forest-sand rounded-3xl p-6 shadow-card flex flex-col">
+          <div class="flex items-center justify-between mb-5">
+            <div>
+              <h3 class="text-lg font-bold text-forest-hazelnut flex items-center gap-2">
+                <i data-lucide="clock" class="w-5 h-5 text-forest-moss"></i>
+                <span>Últimas entregas</span>
+              </h3>
+              <p class="text-xs text-forest-hazelnutLight">Recepciones más recientes</p>
+            </div>
+            <button onclick="switchTab('history')" class="text-xs font-semibold text-forest-moss hover:text-forest-mossDark cursor-pointer">Ver todo</button>
+          </div>
+
+          <div id="dashboard-recent-list" class="space-y-2.5 flex-1">
+            <!-- Renderizado dinámico -->
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==================== VISTA 2: CARPETAS DE ESTUDIANTES ==================== -->
+    <section id="view-folders" class="hidden space-y-6">
+      <div class="bg-forest-warm border border-forest-sand rounded-3xl p-6 shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <span class="text-xs font-semibold text-forest-moss uppercase tracking-wider">Carpeta Principal</span>
+          <h2 class="text-2xl font-bold text-forest-hazelnut flex items-center gap-2">
+            <span>EVIDENCIAS ESTUDIANTILES</span>
+          </h2>
+          <p class="text-xs sm:text-sm text-forest-hazelnutLight mt-0.5">Selecciona una carpeta para ver, agregar manualmente, renombrar o descargar evidencias.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="relative flex-1 sm:w-64">
+            <i data-lucide="search" class="w-4 h-4 text-forest-hazelnutLight absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="folders-search" oninput="renderFoldersView()" placeholder="Filtrar carpetas..." class="w-full pl-9 pr-4 py-2.5 text-sm rounded-2xl bg-forest-cream border border-forest-sand focus:outline-none focus:border-forest-moss" />
+          </div>
+          <button onclick="openNewStudentModal()" class="px-4 py-2.5 rounded-2xl bg-forest-beige hover:bg-forest-sand text-forest-hazelnut text-sm font-semibold transition-all flex items-center gap-2 cursor-pointer">
+            <i data-lucide="folder-plus" class="w-4 h-4 text-forest-moss"></i>
+            <span>Nueva carpeta</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Grid de todas las carpetas -->
+      <div id="all-folders-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- ==================== VISTA 3: EXPEDIENTE INDIVIDUAL DE ESTUDIANTE ==================== -->
+    <section id="view-student-detail" class="hidden space-y-6">
+      <!-- Barra superior de regreso y acciones de carpeta -->
+      <div class="bg-forest-warm border border-forest-sand rounded-3xl p-6 shadow-card">
+        <button onclick="switchTab('folders')" class="inline-flex items-center gap-1.5 text-xs font-semibold text-forest-moss hover:text-forest-mossDark mb-4 cursor-pointer">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          <span>Volver a EVIDENCIAS ESTUDIANTILES</span>
+        </button>
+
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="flex items-center gap-4">
+            <div class="w-14 h-14 rounded-2xl bg-forest-sageLight/70 border border-forest-sage/40 flex items-center justify-center text-forest-mossDark shrink-0">
+              <i data-lucide="folder-heart" class="w-7 h-7"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h2 id="detail-student-name" class="text-2xl font-bold text-forest-hazelnut">Nombre del Estudiante</h2>
+                <button onclick="openRenameStudentModal()" class="p-1.5 rounded-lg hover:bg-forest-beige text-forest-hazelnutLight hover:text-forest-hazelnut transition-colors cursor-pointer" title="Editar nombre de carpeta">
+                  <i data-lucide="pencil" class="w-4 h-4"></i>
+                </button>
+              </div>
+              <div class="flex flex-wrap items-center gap-3 text-xs text-forest-hazelnutLight mt-1">
+                <span id="detail-evidence-count" class="font-semibold text-forest-mossDark bg-forest-sageLight/50 px-2.5 py-0.5 rounded-full">0 evidencias</span>
+                <span id="detail-last-date">Sin entregas aún</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Botón Obligatorio: Agregar documento manualmente a la carpeta -->
+          <div class="flex items-center gap-2.5">
+            <button onclick="document.getElementById('manual-folder-input').click()" class="px-5 py-3 rounded-2xl bg-forest-moss hover:bg-forest-mossDark text-white text-sm font-semibold shadow-xs transition-all flex items-center gap-2 cursor-pointer">
+              <i data-lucide="file-plus-2" class="w-4 h-4"></i>
+              <span>Agregar documento</span>
+            </button>
+            <input type="file" id="manual-folder-input" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" multiple class="hidden" onchange="handleManualFolderUpload(this.files)" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Lista de documentos en la carpeta del estudiante -->
+      <div class="bg-forest-warm border border-forest-sand rounded-3xl p-6 shadow-card">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-base font-bold text-forest-hazelnut">Documentos guardados en este expediente</h3>
+          <span class="text-xs text-forest-hazelnutLight">Formatos aceptados manualmente: PDF, JPG, JPEG, PNG</span>
+        </div>
+
+        <div id="detail-documents-list" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VISTA 4: REGISTRO GENERAL (TIPO EXCEL) ==================== -->
+    <section id="view-registry" class="hidden space-y-6">
+      <div class="bg-forest-warm border border-forest-sand rounded-3xl p-6 shadow-card">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+          <div>
+            <h2 class="text-2xl font-bold text-forest-hazelnut flex items-center gap-2">
+              <i data-lucide="sheet" class="w-6 h-6 text-forest-moss"></i>
+              <span>Registro General de Estudiantes</span>
+            </h2>
+            <p class="text-xs sm:text-sm text-forest-hazelnutLight mt-1">
+              Control real sincronizado automáticamente con las evidencias válidas guardadas. Cada estudiante aparece una sola vez.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <div class="relative">
+              <i data-lucide="search" class="w-4 h-4 text-forest-hazelnutLight absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input type="text" id="registry-search" oninput="renderRegistryTable()" placeholder="Buscar en tabla..." class="pl-9 pr-4 py-2.5 text-sm rounded-2xl bg-forest-cream border border-forest-sand focus:outline-none focus:border-forest-moss" />
+            </div>
+            <button onclick="exportRegistryToCSV()" class="px-4 py-2.5 rounded-2xl bg-forest-moss hover:bg-forest-mossDark text-white text-sm font-semibold transition-all flex items-center gap-2 cursor-pointer">
+              <i data-lucide="download" class="w-4 h-4"></i>
+              <span>Exportar Excel (CSV)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Tabla estilo Hoja de Cálculo limpia -->
+        <div class="overflow-x-auto rounded-2xl border border-forest-sand">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-forest-beige text-forest-hazelnut text-xs uppercase tracking-wider border-b border-forest-sand">
+                <th class="py-3.5 px-4 font-bold w-16 text-center border-r border-forest-sand/60">N.º</th>
+                <th class="py-3.5 px-4 font-bold border-r border-forest-sand/60">Nombre del estudiante</th>
+                <th class="py-3.5 px-4 font-bold text-center w-48 border-r border-forest-sand/60">Evidencias recibidas</th>
+                <th class="py-3.5 px-4 font-bold w-56 border-r border-forest-sand/60">Última recepción</th>
+                <th class="py-3.5 px-4 font-bold text-center w-36">Carpeta</th>
+              </tr>
+            </thead>
+            <tbody id="registry-table-body" class="divide-y divide-forest-sand/60 text-sm bg-forest-warm">
+              <!-- Filas generadas dinámicamente con datos 100% reales -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VISTA 5: PENDIENTES DE IDENTIFICAR ==================== -->
+    <section id="view-pending" class="hidden space-y-6">
+      <div class="bg-forest-warm border border-forest-sand rounded-3xl p-6 shadow-card flex flex-col sm:flex-row items-center gap-5">
+        <div class="w-20 h-20 shrink-0" id="pending-deer-slot"></div>
+        <div>
+          <h2 class="text-2xl font-bold text-forest-hazelnut">Pendientes de identificar</h2>
+          <p class="text-sm text-forest-hazelnutLight mt-1 leading-relaxed">
+            Aquí llegan únicamente los documentos cuyo nombre de archivo no incluía al alumno y cuyo texto interno no permitió confirmar una identidad única. Revisa la vista previa y asígnalo manualmente con seguridad.
+          </p>
+        </div>
+      </div>
+
+      <div id="pending-list-container" class="space-y-4"></div>
+    </section>
+
+    <!-- ==================== VISTA 6: HISTORIAL DE CARGAS ==================== -->
+    <section id="view-history" class="hidden space-y-6">
+      <div class="bg-forest-warm border border-forest-sand rounded-3xl p-6 shadow-card">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <div>
+            <h2 class="text-2xl font-bold text-forest-hazelnut">Historial de Cargas y Actividad</h2>
+            <p class="text-xs sm:text-sm text-forest-hazelnutLight">Registro cronológico real de archivos procesados y organizados.</p>
+          </div>
+          <div class="relative w-full sm:w-64">
+            <i data-lucide="search" class="w-4 h-4 text-forest-hazelnutLight absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="history-search" oninput="renderHistoryView()" placeholder="Buscar archivo o alumno..." class="w-full pl-9 pr-4 py-2.5 text-sm rounded-2xl bg-forest-cream border border-forest-sand focus:outline-none focus:border-forest-moss" />
+          </div>
+        </div>
+
+        <div id="history-list-container" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODAL VISOR DE DOCUMENTOS (PDF / IMAGEN) ==================== -->
+  <div id="viewer-modal" class="hidden fixed inset-0 z-50 bg-forest-hazelnut/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6">
+    <div class="bg-forest-warm border border-forest-sand rounded-3xl max-w-5xl w-full h-[90vh] flex flex-col shadow-soft overflow-hidden">
+      <div class="px-6 py-4 bg-forest-beige border-b border-forest-sand flex items-center justify-between gap-4">
+        <div class="min-w-0">
+          <h3 id="viewer-title" class="font-bold text-forest-hazelnut truncate">Documento</h3>
+          <p id="viewer-subtitle" class="text-xs text-forest-hazelnutLight truncate">Carpeta del estudiante</p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="viewer-download-btn" class="px-3.5 py-2 rounded-xl bg-forest-moss hover:bg-forest-mossDark text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span>Descargar</span>
+          </button>
+          <button onclick="closeViewerModal()" class="p-2 rounded-xl bg-forest-warm hover:bg-forest-sand text-forest-hazelnut cursor-pointer">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+      <div id="viewer-body" class="flex-1 bg-forest-cream/60 flex items-center justify-center overflow-auto p-2">
+        <!-- Iframe PDF o Imagen -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL ASIGNACIÓN / REASIGNACIÓN MANUAL ==================== -->
+  <div id="assign-modal" class="hidden fixed inset-0 z-50 bg-forest-hazelnut/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-forest-warm border border-forest-sand rounded-3xl max-w-md w-full p-6 shadow-soft space-y-5">
+      <div class="flex items-center justify-between">
+        <h3 id="assign-modal-title" class="text-lg font-bold text-forest-hazelnut">Asignar a carpeta de estudiante</h3>
+        <button onclick="closeAssignModal()" class="p-1.5 rounded-xl hover:bg-forest-beige text-forest-hazelnutLight cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <p id="assign-modal-desc" class="text-xs text-forest-hazelnutLight">
+        Selecciona una carpeta existente o escribe el nombre completo del estudiante para crearla.
+      </p>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-forest-hazelnut mb-1">Carpeta existente (opcional)</label>
+          <select id="assign-existing-select" onchange="onSelectExistingStudent(this.value)" class="w-full px-3.5 py-2.5 rounded-2xl bg-forest-cream border border-forest-sand text-sm text-forest-hazelnut focus:outline-none focus:border-forest-moss">
+            <option value="">-- Crear o escribir nuevo nombre --</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-forest-hazelnut mb-1">Nombre completo del estudiante</label>
+          <input type="text" id="assign-student-input" placeholder="Ej. Fátima Margarita" class="w-full px-3.5 py-2.5 rounded-2xl bg-forest-cream border border-forest-sand text-sm text-forest-hazelnut focus:outline-none focus:border-forest-moss" />
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2.5 pt-2">
+        <button onclick="closeAssignModal()" class="px-4 py-2.5 rounded-2xl bg-forest-beige hover:bg-forest-sand text-forest-hazelnut text-xs font-semibold cursor-pointer">Cancelar</button>
+        <button onclick="confirmAssignAction()" class="px-5 py-2.5 rounded-2xl bg-forest-moss hover:bg-forest-mossDark text-white text-xs font-semibold cursor-pointer">Confirmar y guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL CREAR / RENOMBRAR / CONFIRMAR ACCIÓN ==================== -->
+  <div id="custom-dialog-modal" class="hidden fixed inset-0 z-50 bg-forest-hazelnut/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-forest-warm border border-forest-sand rounded-3xl max-w-md w-full p-6 shadow-soft space-y-4">
+      <h3 id="dialog-title" class="text-lg font-bold text-forest-hazelnut">Título</h3>
+      <p id="dialog-message" class="text-sm text-forest-hazelnutLight">Mensaje</p>
+      <div id="dialog-input-wrapper" class="hidden">
+        <input type="text" id="dialog-input" class="w-full px-3.5 py-2.5 rounded-2xl bg-forest-cream border border-forest-sand text-sm text-forest-hazelnut focus:outline-none focus:border-forest-moss" />
+      </div>
+      <div class="flex justify-end gap-2.5 pt-2">
+        <button onclick="closeCustomDialog()" class="px-4 py-2.5 rounded-2xl bg-forest-beige hover:bg-forest-sand text-forest-hazelnut text-xs font-semibold cursor-pointer">Cancelar</button>
+        <button id="dialog-confirm-btn" class="px-5 py-2.5 rounded-2xl bg-forest-moss hover:bg-forest-mossDark text-white text-xs font-semibold cursor-pointer">Aceptar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== LÓGICA PRINCIPAL DE LA APLICACIÓN + FIREBASE ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore, doc, setDoc, getDoc, updateDoc, deleteDoc,
+      collection, onSnapshot, addDoc
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // -------------------------------------------------------------------------
+    // 1. ILUSTRACIÓN SVG DE LA MASCOTA: EL PEQUEÑO VENADITO DEL BOSQUE
+    // -------------------------------------------------------------------------
+    function getDeerSVG(variant = 'default') {
+      return `
+        <svg viewBox="0 0 100 100" class="w-full h-full overflow-visible" xmlns="http://www.w3.org/2000/svg">
+          <!-- Hojitas decorativas detrás -->
+          <path d="M22 76 C12 72, 10 60, 20 56 C26 62, 26 70, 22 76 Z" fill="#8DA388" opacity="0.65"/>
+          <path d="M78 76 C88 72, 90 60, 80 56 C74 62, 74 70, 78 76 Z" fill="#8DA388" opacity="0.65"/>
+
+          <!-- Cuernitos tiernos -->
+          <path d="M41 33 C39 24, 34 20, 31 18 M37 25 C40 22, 42 20, 43 17" stroke="#8C7868" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+          <path d="M59 33 C61 24, 66 20, 69 18 M63 25 C60 22, 58 20, 57 17" stroke="#8C7868" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+
+          <!-- Orejas grandes con animación -->
+          <g class="deer-ear-left">
+            <path d="M36 44 C22 36, 13 42, 16 52 C19 60, 31 56, 37 50 Z" fill="#C99E78"/>
+            <path d="M33 45 C24 40, 19 44, 21 50 C23 54, 30 52, 34 48 Z" fill="#F2D7C7"/>
+          </g>
+          <g class="deer-ear-right">
+            <path d="M64 44 C78 36, 87 42, 84 52 C81 60, 69 56, 63 50 Z" fill="#C99E78"/>
+            <path d="M67 45 C76 40, 81 44, 79 50 C77 54, 70 52, 66 48 Z" fill="#F2D7C7"/>
+          </g>
+
+          <!-- Cabecita del venadito -->
+          <ellipse cx="50" cy="56" rx="22" ry="21" fill="#D4AA83"/>
+          <!-- Frente crema suave -->
+          <path d="M36 62 C36 52, 64 52, 64 62 C64 72, 57 77, 50 77 C43 77, 36 72, 36 62 Z" fill="#FAF2E6"/>
+
+          <!-- Manchas de cervatillo en la frente -->
+          <circle cx="44" cy="42" r="1.8" fill="#FAF2E6" opacity="0.85"/>
+          <circle cx="50" cy="39" r="2" fill="#FAF2E6" opacity="0.85"/>
+          <circle cx="56" cy="42" r="1.8" fill="#FAF2E6" opacity="0.85"/>
+
+          <!-- Ojitos tranquilos con parpadeo -->
+          <g class="deer-eye">
+            <circle cx="41" cy="58" r="3.2" fill="#4A3B31"/>
+            <circle cx="40" cy="57" r="1.1" fill="#FFFFFF"/>
+            <circle cx="59" cy="58" r="3.2" fill="#4A3B31"/>
+            <circle cx="58" cy="57" r="1.1" fill="#FFFFFF"/>
+          </g>
+
+          <!-- Mejillas rosa empolvado -->
+          <ellipse cx="36" cy="64" rx="3.5" ry="2" fill="#E8B8B0" opacity="0.7"/>
+          <ellipse cx="64" cy="64" rx="3.5" ry="2" fill="#E8B8B0" opacity="0.7"/>
+
+          <!-- Naricita y sonrisa serena -->
+          <ellipse cx="50" cy="65" rx="3.4" ry="2.4" fill="#5C4B3E"/>
+          <path d="M46 69.5 Q50 72.5 54 69.5" stroke="#5C4B3E" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+
+          <!-- Pequeño brote verde en la cabeza -->
+          <path d="M50 35 Q50 28 55 26 Q55 32 50 35 Z" fill="#5F775A"/>
+          <path d="M50 35 Q48 29 44 28 Q45 33 50 35 Z" fill="#8DA388"/>
+        </svg>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // 2. ESTADO GLOBAL Y CONFIGURACIÓN DE BASE DE DATOS (FIRESTORE)
+    // -------------------------------------------------------------------------
+    const appState = {
+      user: null,
+      students: [],       // Colección: students
+      evidences: [],      // Colección: evidences
+      pendingDocs: [],    // Colección: pending_docs
+      historyLogs: [],    // Colección: history_logs
+      activeTab: 'dashboard',
+      selectedStudentId: null,
+      assignContext: null, // { mode: 'pending' | 'reassign', docId: string }
+      dialogCallback: null
+    };
+
+    // Inicialización de Firebase con reglas estrictas de rutas y autenticación
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'deer-evidencias-app';
+    let db = null;
+    let auth = null;
+
+    async function initFirebase() {
+      try {
+        if (typeof __firebase_config === 'undefined') {
+          showToast('Modo local sin configuración de nube detectado.', 'warning');
+          return;
+        }
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        auth = getAuth(app);
+
+        // Regla 3: Autenticar primero y esperar antes de consultar Firestore
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        onAuthStateChanged(auth, (user) => {
+          if (user) {
+            appState.user = user;
+            setupRealtimeListeners(user.uid);
+          }
+        });
+      } catch (err) {
+        console.error('Error iniciando Firebase:', err);
+        showToast('No se pudo conectar con la base de datos.', 'error');
+      }
+    }
+
+    function getUserCollection(colName) {
+      // Regla 1: Ruta privada estricta /artifacts/{appId}/users/{userId}/{collectionName}
+      return collection(db, 'artifacts', appId, 'users', appState.user.uid, colName);
+    }
+
+    function getUserDoc(colName, docId) {
+      return doc(db, 'artifacts', appId, 'users', appState.user.uid, colName, docId);
+    }
+
+    function setupRealtimeListeners(uid) {
+      if (!db || !uid) return;
+
+      // 1. Escuchar estudiantes
+      onSnapshot(getUserCollection('students'), (snapshot) => {
+        appState.students = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+        appState.students.sort((a, b) => a.displayName.localeCompare(b.displayName, 'es'));
+        refreshAllViews();
+      }, (err) => console.error('Error listener students:', err));
+
+      // 2. Escuchar evidencias
+      onSnapshot(getUserCollection('evidences'), (snapshot) => {
+        appState.evidences = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+        appState.evidences.sort((a, b) => (b.uploadedAt || 0) - (a.uploadedAt || 0));
+        refreshAllViews();
+      }, (err) => console.error('Error listener evidences:', err));
+
+      // 3. Escuchar pendientes de identificar
+      onSnapshot(getUserCollection('pending_docs'), (snapshot) => {
+        appState.pendingDocs = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+        appState.pendingDocs.sort((a, b) => (b.uploadedAt || 0) - (a.uploadedAt || 0));
+        refreshAllViews();
+      }, (err) => console.error('Error listener pending_docs:', err));
+
+      // 4. Escuchar historial
+      onSnapshot(getUserCollection('history_logs'), (snapshot) => {
+        appState.historyLogs = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+        appState.historyLogs.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+        refreshAllViews();
+      }, (err) => console.error('Error listener history_logs:', err));
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. UTILIDADES DE NORMALIZACIÓN, HASH Y FECHAS REALES
+    // -------------------------------------------------------------------------
+    function normalizeText(str) {
+      if (!str) return '';
+      return str
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '') // Quitar acentos
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function toTitleCaseSpanish(str) {
+      const connectors = new Set(['de', 'del', 'la', 'las', 'los', 'y']);
+      return str
+        .trim()
+        .replace(/\s+/g, ' ')
+        .split(' ')
+        .map((word, idx) => {
+          const lower = word.toLowerCase();
+          if (idx > 0 && connectors.has(lower)) return lower;
+          return lower.charAt(0).toUpperCase() + lower.slice(1);
+        })
+        .join(' ');
+    }
+
+    function formatDateTime(timestamp) {
+      if (!timestamp) return '—';
+      const d = new Date(timestamp);
+      return d.toLocaleString('es-MX', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    async function computeFileHash(arrayBuffer) {
+      const hashBuffer = await crypto.subtle.digest('SHA-256', arrayBuffer);
+      const hashArray = Array.from(new Uint8Array(hashBuffer));
+      return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function arrayBufferToBase64(buffer) {
+      let binary = '';
+      const bytes = new Uint8Array(buffer);
+      const len = bytes.byteLength;
+      for (let i = 0; i < len; i++) {
+        binary += String.fromCharCode(bytes[i]);
+      }
+      return window.btoa(binary);
+    }
+
+    function base64ToBlobUrl(base64, mimeType) {
+      const byteCharacters = atob(base64);
+      const byteNumbers = new Array(byteCharacters.length);
+      for (let i = 0; i < byteCharacters.length; i++) {
+        byteNumbers[i] = byteCharacters.charCodeAt(i);
+      }
+      const byteArray = new Uint8Array(byteNumbers);
+      const blob = new Blob([byteArray], { type: mimeType });
+      return URL.createObjectURL(blob);
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. MOTOR DE IDENTIFICACIÓN INTELIGENTE EN DOS ETAPAS (CORRECCIÓN CRÍTICA)
+    // -------------------------------------------------------------------------
+    
+    // Palabras comunes de archivos académicos que NO son nombres de estudiantes
+    const STOP_WORDS_ACADEMIC = new Set([
+      'reporte', 'evidencia', 'evidencias', 'actividad', 'trabajo', 'tarea', 'practica',
+      'examen', 'proyecto', 'ensayo', 'resumen', 'cuaderno', 'guia', 'taller', 'fichas',
+      'adviento', 'parcial', 'final', 'unidad', 'bloque', 'semana', 'mes', 'enero', 'febrero',
+      'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre',
+      'noviembre', 'diciembre', 'pdf', 'doc', 'docx', 'scan', 'escaneo', 'documento',
+      'archivo', 'entregable', 'equipo', 'grupo', 'grado', 'alumno', 'alumna', 'estudiante',
+      'nombre', 'fecha', 'materia', 'asignatura', 'escuela', 'colegio', 'instituto',
+      'universidad', 'secundaria', 'primaria', 'preparatoria', 'bachillerato', 'docente',
+      'profesor', 'profesora', 'maestro', 'maestra', 'lic', 'ing', 'dr', 'dra', 'mtro', 'mtra',
+      'version', 'v1', 'v2', 'finalizado', 'corregido', 'calificacion', 'hoja'
+    ]);
+
+    /**
+     * Compara un texto candidato contra los estudiantes ya registrados en la base de datos.
+     * Evita falsos positivos parciales y devuelve el estudiante si hay coincidencia clara y única.
+     */
+    function matchAgainstRegisteredStudents(rawCandidateText) {
+      const normCandidate = normalizeText(rawCandidateText);
+      if (!normCandidate || appState.students.length === 0) return null;
+
+      const candidateTokens = normCandidate.split(' ').filter(t => t.length >= 2);
+      if (candidateTokens.length === 0) return null;
+
+      let exactMatches = [];
+      let strongMatches = [];
+
+      for (const st of appState.students) {
+        const normStudent = normalizeText(st.displayName);
+        if (!normStudent) continue;
+
+        // 1. Coincidencia exacta de frase completa dentro del texto
+        if (normCandidate === normStudent || normCandidate.includes(normStudent)) {
+          exactMatches.push(st);
+          continue;
+        }
+
+        // 2. Coincidencia por tokens completos (ej. "Fatima Margarita" coincide con "Fátima Margarita Esparza")
+        const stTokens = normStudent.split(' ').filter(t => t.length >= 2);
+        if (stTokens.length >= 2) {
+          const matchedTokens = stTokens.filter(t => candidateTokens.includes(t));
+          // Requiere al menos 2 palabras completas coincidentes o el 100% si el estudiante tiene 1 solo nombre
+          if (matchedTokens.length >= 2 && matchedTokens.length >= Math.min(2, stTokens.length)) {
+            strongMatches.push({ student: st, score: matchedTokens.length / stTokens.length });
+          }
+        } else if (stTokens.length === 1 && stTokens[0].length >= 4) {
+          // Estudiante registrado con un solo nombre (ej. "Noel")
+          if (candidateTokens.includes(stTokens[0])) {
+            strongMatches.push({ student: st, score: 1 });
+          }
+        }
+      }
+
+      if (exactMatches.length === 1) return exactMatches[0];
+      if (exactMatches.length > 1) {
+        // Si hay múltiples, elegir el más largo y específico si uno contiene al otro
+        exactMatches.sort((a, b) => b.displayName.length - a.displayName.length);
+        return exactMatches[0];
+      }
+
+      if (strongMatches.length === 1) return strongMatches[0].student;
+      if (strongMatches.length > 1) {
+        strongMatches.sort((a, b) => b.score - a.score);
+        if (strongMatches[0].score > strongMatches[1].score + 0.25) {
+          return strongMatches[0].student;
+        }
+        // Ambigüedad real entre dos estudiantes distintos -> devolver null para ir a Pendientes
+        return null;
+      }
+
+      return null;
+    }
+
+    /**
+     * Extrae un nombre propio limpio a partir del nombre del archivo si este contiene palabras de persona
+     * Ejemplo: "Reporte_Adviento_Fatima_Margarita_Esparza_Tiscareño.pdf" -> "Fatima Margarita Esparza Tiscareño"
+     */
+    function extractNameFromFilename(fileName) {
+      // Quitar extensión
+      const baseName = fileName.replace(/\.[^/.]+$/, '');
+      // Reemplazar guiones bajos, guiones medios, puntos y números aislados por espacios
+      const cleaned = baseName
+        .replace(/[_\-\.]+/g, ' ')
+        .replace(/\b\d+\b/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+      if (!cleaned) return null;
+
+      // Primero: verificar directamente si coincide con algún estudiante ya registrado
+      const matchedStudent = matchAgainstRegisteredStudents(cleaned);
+      if (matchedStudent) {
+        return { student: matchedStudent, extractedName: matchedStudent.displayName, source: 'filename_registered' };
+      }
+
+      // Segundo: filtrar palabras académicas/genéricas para ver si queda un nombre propio claro
+      const rawWords = cleaned.split(' ');
+      const personWords = rawWords.filter(w => {
+        const norm = normalizeText(w);
+        if (!norm || norm.length < 2) return false;
+        if (STOP_WORDS_ACADEMIC.has(norm)) return false;
+        // Evitar códigos alfanuméricos tipo "A0123" o "T1"
+        if (/\d/.test(norm)) return false;
+        return true;
+      });
+
+      // Para crear una carpeta nueva automáticamente desde el nombre de archivo,
+      // exigimos al menos 2 palabras válidas (Nombre + Apellido/Segundo nombre) y máximo 5 palabras
+      if (personWords.length >= 2 && personWords.length <= 5) {
+        const formattedName = toTitleCaseSpanish(personWords.join(' '));
+        return { student: null, extractedName: formattedName, source: 'filename_new' };
+      }
+
+      return null;
+    }
+
+    /**
+     * ETAPA 2: Lee el contenido interno del PDF (texto nativo PDF.js + OCR Tesseract si es escaneado)
+     */
+    async function extractTextFromPDF(arrayBuffer, onProgress) {
+      if (!window.pdfjsLib) throw new Error('PDF.js no está disponible.');
+
+      const loadingTask = window.pdfjsLib.getDocument({ data: arrayBuffer.slice(0) });
+      const pdf = await loadingTask.promise;
+      const pagesToScan = Math.min(pdf.numPages, 2); // Analizar primeras 2 páginas donde va la portada/encabezado
+      let combinedText = '';
+
+      for (let pageNum = 1; pageNum <= pagesToScan; pageNum++) {
+        const page = await pdf.getPage(pageNum);
+        const textContent = await page.getTextContent();
+        const pageText = textContent.items.map(item => item.str).join(' ');
+        combinedText += '\n' + pageText;
+      }
+
+      // Si el PDF tiene texto digital suficiente, devolverlo directamente
+      if (combinedText.replace(/\s+/g, '').length >= 25) {
+        return combinedText;
+      }
+
+      // Si no tiene texto digital (PDF escaneado o imagen), ejecutar OCR real con Tesseract.js
+      if (onProgress) onProgress('Documento escaneado detectado · Ejecutando OCR...');
+      let ocrText = '';
+
+      for (let pageNum = 1; pageNum <= pagesToScan; pageNum++) {
+        const page = await pdf.getPage(pageNum);
+        const viewport = page.getViewport({ scale: 2.0 });
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+
+        await page.render({ canvasContext: ctx, viewport }).promise;
+        
+        if (window.Tesseract) {
+          const result = await window.Tesseract.recognize(canvas, 'spa');
+          ocrText += '\n' + (result?.data?.text || '');
+        }
+      }
+
+      return ocrText;
+    }
+
+    /**
+     * Analiza el texto interno extraído del PDF para encontrar el nombre del estudiante
+     * sin confundirlo con el docente, escuela o título de actividad.
+     */
+    function identifyStudentFromContent(pdfText) {
+      if (!pdfText || pdfText.trim().length < 3) return null;
+
+      // 1. Buscar coincidencia directa con estudiantes ya registrados
+      const registeredMatch = matchAgainstRegisteredStudents(pdfText);
+      if (registeredMatch) {
+        return { student: registeredMatch, extractedName: registeredMatch.displayName, source: 'ocr_registered' };
+      }
+
+      // 2. Buscar etiquetas explícitas de estudiante en las líneas del documento
+      const lines = pdfText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const studentLabelRegex = /^(?:nombre(?:\s+del)?\s+(?:alumno|alumna|estudiante)|alumno|alumna|estudiante|presenta|elaborado\s+por|autor(?:a)?)\s*[:\-–]\s*(.+)$/i;
+      const teacherOrSchoolRegex = /(?:docente|profesor|profesora|maestro|maestra|escuela|colegio|instituto|universidad|materia|asignatura|actividad|tema|fecha)/i;
+
+      for (const line of lines) {
+        if (teacherOrSchoolRegex.test(line) && !studentLabelRegex.test(line)) continue;
+
+        const match = line.match(studentLabelRegex);
+        if (match && match[1]) {
+          let rawVal = match[1]
+            .split(/(?:grupo|grado|fecha|matricula|matrícula|lista|folio|n\.l\.|turno)/i)[0]
+            .replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+
+          const words = rawVal.split(' ').filter(w => w.length >= 2 && !STOP_WORDS_ACADEMIC.has(normalizeText(w)));
+          if (words.length >= 2 && words.length <= 5) {
+            const candidateName = toTitleCaseSpanish(words.join(' '));
+            // Verificar una vez más si ese nombre extraído coincide con un alumno registrado
+            const recheck = matchAgainstRegisteredStudents(candidateName);
+            if (recheck) {
+              return { student: recheck, extractedName: recheck.displayName, source: 'ocr_registered' };
+            }
+            return { student: null, extractedName: candidateName, source: 'ocr_new' };
+          }
+        }
+      }
+
+      return null;
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. PROCESAMIENTO DE ARCHIVOS Y PERSISTENCIA REAL EN BASE DE DATOS
+    // -------------------------------------------------------------------------
+    async function findOrCreateStudent(displayName) {
+      const normalized = normalizeText(displayName);
+      const existing = appState.students.find(s => normalizeText(s.displayName) === normalized);
+      if (existing) return existing;
+
+      const cleanDisplay = toTitleCaseSpanish(displayName);
+      const newDocRef = await addDoc(getUserCollection('students'), {
+        displayName: cleanDisplay,
+        normalizedName: normalized,
+        createdAt: Date.now(),
+        lastSubmissionAt: Date.now()
+      });
+
+      const created = {
+        id: newDocRef.id,
+        displayName: cleanDisplay,
+        normalizedName: normalized,
+        createdAt: Date.now(),
+        lastSubmissionAt: Date.now()
+      };
+      return created;
+    }
+
+    async function saveEvidenceToStudent({
+      student,
+      fileName,
+      mimeType,
+      fileSize,
+      fileHash,
+      base64Data,
+      methodLabel
+    }) {
+      // Verificar duplicado exacto por hash dentro de la misma carpeta
+      const duplicate = appState.evidences.find(
+        e => e.studentId === student.id && e.fileHash === fileHash
+      );
+      if (duplicate) {
+        return { status: 'duplicate', student };
+      }
+
+      const now = Date.now();
+      await addDoc(getUserCollection('evidences'), {
+        studentId: student.id,
+        studentName: student.displayName,
+        fileName: fileName,
+        mimeType: mimeType || 'application/pdf',
+        fileSize: fileSize || 0,
+        fileHash: fileHash,
+        fileData: base64Data,
+        uploadedAt: now,
+        classificationMethod: methodLabel
+      });
+
+      await updateDoc(getUserDoc('students', student.id), {
+        lastSubmissionAt: now
+      });
+
+      await addDoc(getUserCollection('history_logs'), {
+        fileName: fileName,
+        studentName: student.displayName,
+        studentId: student.id,
+        action: methodLabel,
+        timestamp: now
+      });
+
+      return { status: 'saved', student };
+    }
+
+    async function saveToPending({ fileName, mimeType, fileSize, fileHash, base64Data, reason }) {
+      const dupPending = appState.pendingDocs.find(p => p.fileHash === fileHash);
+      if (dupPending) return { status: 'duplicate_pending' };
+
+      const now = Date.now();
+      await addDoc(getUserCollection('pending_docs'), {
+        fileName,
+        mimeType: mimeType || 'application/pdf',
+        fileSize: fileSize || 0,
+        fileHash,
+        fileData: base64Data,
+        reason,
+        uploadedAt: now
+      });
+
+      await addDoc(getUserCollection('history_logs'), {
+        fileName,
+        studentName: 'Pendiente de identificar',
+        studentId: null,
+        action: reason,
+        timestamp: now
+      });
+
+      return { status: 'pending' };
+    }
+
+    // Cola visual de progreso
+    let queueItems = [];
+
+    function addQueueItem(id, fileName) {
+      const wrapper = document.getElementById('processing-queue-wrapper');
+      wrapper.classList.remove('hidden');
+      queueItems.unshift({ id, fileName, statusText: 'Preparando lectura...', state: 'processing', percent: 15 });
+      renderQueue();
+    }
+
+    function updateQueueItem(id, updates) {
+      const item = queueItems.find(q => q.id === id);
+      if (item) Object.assign(item, updates);
+      renderQueue();
+    }
+
+    function renderQueue() {
+      const container = document.getElementById('processing-queue');
+      if (!container) return;
+      container.innerHTML = queueItems.map(item => {
+        let badgeClass = 'bg-forest-beige text-forest-hazelnut';
+        let barColor = 'bg-forest-moss';
+        if (item.state === 'done') {
+          badgeClass = 'bg-forest-sageLight text-forest-mossDark';
+          barColor = 'bg-forest-moss';
+        } else if (item.state === 'pending') {
+          badgeClass = 'bg-forest-blushLight text-forest-hazelnut';
+          barColor = 'bg-forest-blush';
+        } else if (item.state === 'error') {
+          badgeClass = 'bg-red-100 text-red-800';
+          barColor = 'bg-red-400';
+        }
+
+        return `
+          <div class="bg-forest-cream border border-forest-sand rounded-2xl p-3.5 flex flex-col gap-2">
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <i data-lucide="file-text" class="w-4 h-4 text-forest-moss shrink-0"></i>
+                <span class="text-xs sm:text-sm font-semibold text-forest-hazelnut truncate">${escapeHTML(item.fileName)}</span>
+              </div>
+              <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full shrink-0 ${badgeClass}">
+                ${escapeHTML(item.statusText)}
+              </span>
+            </div>
+            <div class="w-full h-1.5 bg-forest-beige rounded-full overflow-hidden">
+              <div class="h-full ${barColor} transition-all duration-300" style="width: ${item.percent}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    window.clearCompletedQueue = function() {
+      queueItems = queueItems.filter(q => q.state === 'processing');
+      if (queueItems.length === 0) {
+        document.getElementById('processing-queue-wrapper').classList.add('hidden');
+      }
+      renderQueue();
+    };
+
+    // Procesamiento por lotes (Drag & Drop o Selector)
+    window.handleBulkFilesSelected = async function(fileList) {
+      if (!appState.user) {
+        showToast('Esperando conexión con la base de datos...', 'warning');
+        return;
+      }
+      const files = Array.from(fileList || []);
+      if (files.length === 0) return;
+
+      for (const file of files) {
+        if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+          showToast(`El archivo "${file.name}" no es un PDF válido.`, 'warning');
+          continue;
+        }
+        await processSinglePDF(file);
+      }
+
+      document.getElementById('bulk-pdf-input').value = '';
+    };
+
+    async function processSinglePDF(file) {
+      const qId = crypto.randomUUID();
+      addQueueItem(qId, file.name);
+
+      try {
+        // Verificar límite de tamaño seguro para almacenamiento documental (aprox 900KB base64)
+        if (file.size > 720 * 1024) {
+          updateQueueItem(qId, {
+            state: 'error',
+            percent: 100,
+            statusText: 'Archivo excede 720 KB permitidos'
+          });
+          showToast(`"${file.name}" supera el límite de 720 KB por documento.`, 'error');
+          return;
+        }
+
+        const arrayBuffer = await file.arrayBuffer();
+        const fileHash = await computeFileHash(arrayBuffer);
+        const base64Data = arrayBufferToBase64(arrayBuffer);
+
+        // ETAPA 1: Revisar primero el nombre original del archivo
+        updateQueueItem(qId, { percent: 35, statusText: 'Etapa 1: Analizando nombre del archivo...' });
+        let identification = extractNameFromFilename(file.name);
+
+        // ETAPA 2: Solo si el nombre del archivo no identifica al estudiante, leer contenido interno / OCR
+        if (!identification) {
+          updateQueueItem(qId, { percent: 60, statusText: 'Etapa 2: Leyendo interior del PDF...' });
+          const internalText = await extractTextFromPDF(arrayBuffer, (ocrMsg) => {
+            updateQueueItem(qId, { percent: 75, statusText: ocrMsg });
+          });
+          identification = identifyStudentFromContent(internalText);
+        }
+
+        if (identification && (identification.student || identification.extractedName)) {
+          updateQueueItem(qId, { percent: 90, statusText: 'Organizando en carpeta...' });
+          const targetStudent = identification.student || await findOrCreateStudent(identification.extractedName);
+          const methodDesc = identification.source.startsWith('filename')
+            ? 'Identificado por nombre de archivo'
+            : 'Identificado por lectura interna / OCR';
+
+          const res = await saveEvidenceToStudent({
+            student: targetStudent,
+            fileName: file.name,
+            mimeType: 'application/pdf',
+            fileSize: file.size,
+            fileHash,
+            base64Data,
+            methodLabel: methodDesc
+          });
+
+          if (res.status === 'duplicate') {
+            updateQueueItem(qId, {
+              state: 'done',
+              percent: 100,
+              statusText: `Ya existía en ${targetStudent.displayName}`
+            });
+            showToast(`"${file.name}" ya estaba guardado en la carpeta de ${targetStudent.displayName}.`, 'info');
+          } else {
+            updateQueueItem(qId, {
+              state: 'done',
+              percent: 100,
+              statusText: `Guardado en: ${targetStudent.displayName}`
+            });
+            showToast(`¡Evidencia recibida! Organizada en ${targetStudent.displayName}.`, 'success');
+          }
+        } else {
+          // Enviar a Pendientes de identificar (nunca asignar por suposición)
+          updateQueueItem(qId, { percent: 90, statusText: 'Enviando a revisión docente...' });
+          await saveToPending({
+            fileName: file.name,
+            mimeType: 'application/pdf',
+            fileSize: file.size,
+            fileHash,
+            base64Data,
+            reason: 'Sin coincidencia única en nombre ni contenido'
+          });
+
+          updateQueueItem(qId, {
+            state: 'pending',
+            percent: 100,
+            statusText: 'Pendiente de confirmar identidad'
+          });
+          showToast(`Necesitamos confirmar a quién pertenece "${file.name}".`, 'warning');
+        }
+      } catch (err) {
+        console.error('Error procesando PDF:', err);
+        updateQueueItem(qId, {
+          state: 'error',
+          percent: 100,
+          statusText: 'Error al procesar archivo'
+        });
+        showToast(`Ocurrió un problema al leer "${file.name}".`, 'error');
+      }
+    }
+
+    // Carga manual directa dentro de la carpeta de un estudiante (PDF, JPG, JPEG, PNG)
+    window.handleManualFolderUpload = async function(fileList) {
+      if (!appState.user || !appState.selectedStudentId) return;
+      const student = appState.students.find(s => s.id === appState.selectedStudentId);
+      if (!student) return;
+
+      const files = Array.from(fileList || []);
+      const allowedTypes = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png'];
+
+      for (const file of files) {
+        const ext = file.name.split('.').pop().toLowerCase();
+        if (!allowedTypes.includes(file.type) && !['pdf', 'jpg', 'jpeg', 'png'].includes(ext)) {
+          showToast(`Formato no soportado en "${file.name}". Usa PDF, JPG o PNG.`, 'warning');
+          continue;
+        }
+        if (file.size > 720 * 1024) {
+          showToast(`"${file.name}" excede el límite de 720 KB.`, 'error');
+          continue;
+        }
+
+        try {
+          const buffer = await file.arrayBuffer();
+          const fileHash = await computeFileHash(buffer);
+          const base64Data = arrayBufferToBase64(buffer);
+          const mime = file.type || (ext === 'pdf' ? 'application/pdf' : `image/${ext === 'jpg' ? 'jpeg' : ext}`);
+
+          const res = await saveEvidenceToStudent({
+            student,
+            fileName: file.name,
+            mimeType: mime,
+            fileSize: file.size,
+            fileHash,
+            base64Data,
+            methodLabel: 'Agregado manualmente en carpeta'
+          });
+
+          if (res.status === 'duplicate') {
+            showToast(`"${file.name}" ya existía en esta carpeta.`, 'info');
+          } else {
+            showToast(`¡Evidencia recibida! Agregada a ${student.displayName}.`, 'success');
+          }
+        } catch (err) {
+          console.error('Error en carga manual:', err);
+          showToast(`No se pudo guardar "${file.name}".`, 'error');
+        }
+      }
+
+      document.getElementById('manual-folder-input').value = '';
+    };
+
+    // -------------------------------------------------------------------------
+    // 6. DRAG & DROP HANDLERS
+    // -------------------------------------------------------------------------
+    window.handleDragOver = function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      document.getElementById('dropzone').classList.add('border-forest-moss', 'bg-forest-sageLight/30');
+    };
+
+    window.handleDragLeave = function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      document.getElementById('dropzone').classList.remove('border-forest-moss', 'bg-forest-sageLight/30');
+    };
+
+    window.handleDrop = function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      document.getElementById('dropzone').classList.remove('border-forest-moss', 'bg-forest-sageLight/30');
+      if (e.dataTransfer?.files?.length) {
+        handleBulkFilesSelected(e.dataTransfer.files);
+      }
+    };
+
+    // -------------------------------------------------------------------------
+    // 7. NAVEGACIÓN Y RENDERIZADO DE TODAS LAS VISTAS
+    // -------------------------------------------------------------------------
+    window.switchTab = function(tabName) {
+      appState.activeTab = tabName;
+      const views = ['dashboard', 'folders', 'student-detail', 'registry', 'pending', 'history'];
+      views.forEach(v => {
+        const el = document.getElementById(`view-${v}`);
+        if (el) el.classList.toggle('hidden', v !== tabName);
+      });
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isCurrent = btn.dataset.tab === tabName || (tabName === 'student-detail' && btn.dataset.tab === 'folders');
+        if (isCurrent) {
+          btn.classList.add('bg-forest-warm', 'text-forest-mossDark', 'shadow-xs');
+          btn.classList.remove('text-forest-hazelnutLight');
+        } else {
+          btn.classList.remove('bg-forest-warm', 'text-forest-mossDark', 'shadow-xs');
+          btn.classList.add('text-forest-hazelnutLight');
+        }
+      });
+
+      refreshAllViews();
+    };
+
+    window.openStudentFolder = function(studentId) {
+      appState.selectedStudentId = studentId;
+      switchTab('student-detail');
+    };
+
+    function refreshAllViews() {
+      // Actualizar contadores reales del Dashboard
+      document.getElementById('stat-students').textContent = appState.students.length;
+      document.getElementById('stat-evidences').textContent = appState.evidences.length;
+      document.getElementById('stat-pending').textContent = appState.pendingDocs.length;
+
+      const badge = document.getElementById('nav-pending-badge');
+      if (appState.pendingDocs.length > 0) {
+        badge.textContent = appState.pendingDocs.length;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+
+      renderDashboard();
+      renderFoldersView();
+      renderStudentDetail();
+      renderRegistryTable();
+      renderPendingView();
+      renderHistoryView();
+      lucide.createIcons();
+    }
+
+    window.renderDashboard = function() {
+      const searchVal = normalizeText(document.getElementById('dashboard-search')?.value || '');
+      const filteredStudents = appState.students.filter(s =>
+        normalizeText(s.displayName).includes(searchVal)
+      );
+
+      const foldersGrid = document.getElementById('dashboard-folders-grid');
+      if (filteredStudents.length === 0) {
+        foldersGrid.innerHTML = `
+          <div class="col-span-full py-10 text-center bg-forest-cream/60 rounded-2xl border border-dashed border-forest-sand">
+            <p class="text-sm font-semibold text-forest-hazelnut">Aún no hay carpetas de estudiantes</p>
+            <p class="text-xs text-forest-hazelnutLight mt-1">Sube tus archivos PDF arriba para crearlas automáticamente.</p>
+          </div>
+        `;
+      } else {
+        foldersGrid.innerHTML = filteredStudents.slice(0, 8).map(st => {
+          const count = appState.evidences.filter(e => e.studentId === st.id).length;
+          return `
+            <div onclick="openStudentFolder('${st.id}')" class="p-3.5 rounded-2xl bg-forest-cream/80 hover:bg-forest-beige/80 border border-forest-sand/80 flex items-center justify-between gap-3 transition-all cursor-pointer group">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-forest-sageLight/70 text-forest-mossDark flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                  <i data-lucide="folder" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0">
+                  <p class="text-sm font-bold text-forest-hazelnut truncate">${escapeHTML(st.displayName)}</p>
+                  <p class="text-[11px] text-forest-hazelnutLight">${count} ${count === 1 ? 'evidencia' : 'evidencias'}</p>
+                </div>
+              </div>
+              <i data-lucide="chevron-right" class="w-4 h-4 text-forest-hazelnutLight group-hover:translate-x-0.5 transition-transform shrink-0"></i>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const recentList = document.getElementById('dashboard-recent-list');
+      if (appState.evidences.length === 0) {
+        recentList.innerHTML = `
+          <div class="py-10 text-center bg-forest-cream/60 rounded-2xl border border-dashed border-forest-sand">
+            <p class="text-xs text-forest-hazelnutLight">Sin entregas registradas todavía.</p>
+          </div>
+        `;
+      } else {
+        recentList.innerHTML = appState.evidences.slice(0, 5).map(ev => `
+          <div onclick="previewDocument('${ev.id}', 'evidence')" class="p-3 rounded-2xl bg-forest-cream/70 hover:bg-forest-beige/60 border border-forest-sand/70 flex items-center justify-between gap-3 cursor-pointer transition-all">
+            <div class="min-w-0">
+              <p class="text-xs font-bold text-forest-hazelnut truncate">${escapeHTML(ev.fileName)}</p>
+              <p class="text-[11px] text-forest-mossDark font-medium truncate">${escapeHTML(ev.studentName)}</p>
+            </div>
+            <span class="text-[10px] text-forest-hazelnutLight shrink-0">${formatDateTime(ev.uploadedAt)}</span>
+          </div>
+        `).join('');
+      }
+    };
+
+    window.renderFoldersView = function() {
+      const searchVal = normalizeText(document.getElementById('folders-search')?.value || '');
+      const filtered = appState.students.filter(s => normalizeText(s.displayName).includes(searchVal));
+      const container = document.getElementById('all-folders-grid');
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="col-span-full bg-forest-warm border border-forest-sand rounded-3xl p-12 text-center">
+            <div class="w-20 h-20 mx-auto mb-3">${getDeerSVG()}</div>
+            <h3 class="font-bold text-lg text-forest-hazelnut">No se encontraron carpetas</h3>
+            <p class="text-xs sm:text-sm text-forest-hazelnutLight mt-1">Sube evidencias en el Panel Principal o crea una carpeta manualmente.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map(st => {
+        const docs = appState.evidences.filter(e => e.studentId === st.id);
+        const lastDate = docs.length > 0 ? formatDateTime(docs[0].uploadedAt) : 'Sin archivos aún';
+        return `
+          <div onclick="openStudentFolder('${st.id}')" class="bg-forest-warm hover:bg-white border border-forest-sand rounded-3xl p-5 shadow-card transition-all cursor-pointer group flex flex-col justify-between gap-4">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-center gap-3.5 min-w-0">
+                <div class="w-12 h-12 rounded-2xl bg-forest-sageLight/70 text-forest-mossDark flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                  <i data-lucide="folder-heart" class="w-6 h-6"></i>
+                </div>
+                <div class="min-w-0">
+                  <h3 class="font-bold text-base text-forest-hazelnut truncate">${escapeHTML(st.displayName)}</h3>
+                  <p class="text-xs text-forest-hazelnutLight mt-0.5">Última: ${lastDate}</p>
+                </div>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-forest-beige text-forest-hazelnut text-xs font-bold shrink-0">
+                ${docs.length}
+              </span>
+            </div>
+            <div class="pt-3 border-t border-forest-sand/60 flex items-center justify-between text-xs text-forest-mossDark font-semibold">
+              <span>Abrir expediente</span>
+              <i data-lucide="arrow-right" class="w-4 h-4 group-hover:translate-x-1 transition-transform"></i>
+            </div>
+          </div>
+        `;
+      }).join('');
+    };
+
+    function renderStudentDetail() {
+      if (appState.activeTab !== 'student-detail' || !appState.selectedStudentId) return;
+      const student = appState.students.find(s => s.id === appState.selectedStudentId);
+      if (!student) {
+        switchTab('folders');
+        return;
+      }
+
+      const docs = appState.evidences.filter(e => e.studentId === student.id);
+      document.getElementById('detail-student-name').textContent = student.displayName;
+      document.getElementById('detail-evidence-count').textContent = `${docs.length} ${docs.length === 1 ? 'evidencia recibida' : 'evidencias recibidas'}`;
+      document.getElementById('detail-last-date').textContent = docs.length > 0
+        ? `Última entrega: ${formatDateTime(docs[0].uploadedAt)}`
+        : 'Carpeta vacía';
+
+      const listEl = document.getElementById('detail-documents-list');
+      if (docs.length === 0) {
+        listEl.innerHTML = `
+          <div class="py-12 text-center bg-forest-cream/70 rounded-2xl border border-dashed border-forest-sand">
+            <p class="text-sm font-semibold text-forest-hazelnut">Esta carpeta aún no contiene documentos</p>
+            <p class="text-xs text-forest-hazelnutLight mt-1">Usa el botón "Agregar documento" para subir archivos PDF, JPG o PNG directamente aquí.</p>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = docs.map(docItem => `
+        <div class="p-4 rounded-2xl bg-forest-cream/80 border border-forest-sand flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex items-center gap-3.5 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-forest-warm border border-forest-sand text-forest-moss flex items-center justify-center shrink-0">
+              <i data-lucide="${docItem.mimeType?.startsWith('image/') ? 'image' : 'file-text'}" class="w-5 h-5"></i>
+            </div>
+            <div class="min-w-0">
+              <p class="text-sm font-bold text-forest-hazelnut truncate">${escapeHTML(docItem.fileName)}</p>
+              <div class="flex flex-wrap items-center gap-2 text-[11px] text-forest-hazelnutLight mt-0.5">
+                <span>${formatDateTime(docItem.uploadedAt)}</span>
+                <span>·</span>
+                <span class="text-forest-mossDark">${escapeHTML(docItem.classificationMethod || 'Organizado')}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
+            <button onclick="previewDocument('${docItem.id}', 'evidence')" class="p-2 rounded-xl bg-forest-warm hover:bg-forest-sageLight/50 border border-forest-sand text-forest-hazelnut cursor-pointer" title="Visualizar">
+              <i data-lucide="eye" class="w-4 h-4"></i>
+            </button>
+            <button onclick="downloadDocument('${docItem.id}', 'evidence')" class="p-2 rounded-xl bg-forest-warm hover:bg-forest-sageLight/50 border border-forest-sand text-forest-hazelnut cursor-pointer" title="Descargar">
+              <i data-lucide="download" class="w-4 h-4"></i>
+            </button>
+            <button onclick="openRenameDocumentModal('${docItem.id}')" class="p-2 rounded-xl bg-forest-warm hover:bg-forest-sageLight/50 border border-forest-sand text-forest-hazelnut cursor-pointer" title="Renombrar archivo">
+              <i data-lucide="edit-3" class="w-4 h-4"></i>
+            </button>
+            <button onclick="openReassignModal('${docItem.id}')" class="p-2 rounded-xl bg-forest-warm hover:bg-forest-sageLight/50 border border-forest-sand text-forest-hazelnut cursor-pointer" title="Mover a otra carpeta">
+              <i data-lucide="folder-input" class="w-4 h-4"></i>
+            </button>
+            <button onclick="confirmDeleteEvidence('${docItem.id}')" class="p-2 rounded-xl bg-forest-warm hover:bg-forest-blushLight border border-forest-sand text-red-700 cursor-pointer" title="Eliminar evidencia">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    window.renderRegistryTable = function() {
+      const searchVal = normalizeText(document.getElementById('registry-search')?.value || '');
+      const filtered = appState.students.filter(s => normalizeText(s.displayName).includes(searchVal));
+      const tbody = document.getElementById('registry-table-body');
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="5" class="py-10 text-center text-sm text-forest-hazelnutLight">
+              No hay registros de estudiantes todavía. Los datos aparecerán aquí automáticamente al subir evidencias válidas.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((st, index) => {
+        const studentEvidences = appState.evidences.filter(e => e.studentId === st.id);
+        const realCount = studentEvidences.length;
+        const lastReception = realCount > 0 ? formatDateTime(studentEvidences[0].uploadedAt) : 'Sin entregas';
+
+        return `
+          <tr class="hover:bg-forest-cream/80 transition-colors">
+            <td class="py-3 px-4 text-center font-mono text-xs text-forest-hazelnutLight border-r border-forest-sand/50">${index + 1}</td>
+            <td class="py-3 px-4 font-semibold text-forest-hazelnut border-r border-forest-sand/50">${escapeHTML(st.displayName)}</td>
+            <td class="py-3 px-4 text-center border-r border-forest-sand/50">
+              <span class="inline-flex items-center justify-center min-w-[2.2rem] px-2.5 py-0.5 rounded-full bg-forest-sageLight/70 text-forest-mossDark font-bold text-xs">
+                ${realCount}
+              </span>
+            </td>
+            <td class="py-3 px-4 text-xs text-forest-hazelnutLight border-r border-forest-sand/50">${lastReception}</td>
+            <td class="py-3 px-4 text-center">
+              <button onclick="openStudentFolder('${st.id}')" class="px-3 py-1.5 rounded-xl bg-forest-beige hover:bg-forest-moss hover:text-white text-forest-hazelnut text-xs font-semibold transition-all cursor-pointer">
+                Ver carpeta
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    };
+
+    function renderPendingView() {
+      const container = document.getElementById('pending-list-container');
+      if (appState.pendingDocs.length === 0) {
+        container.innerHTML = `
+          <div class="bg-forest-warm border border-forest-sand rounded-3xl p-12 text-center">
+            <p class="font-display font-bold text-lg text-forest-hazelnut">¡Todo está perfectamente organizado!</p>
+            <p class="text-xs sm:text-sm text-forest-hazelnutLight mt-1">No hay documentos pendientes de identificar en este momento.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = appState.pendingDocs.map(item => `
+        <div class="bg-forest-warm border border-forest-sand rounded-3xl p-5 shadow-card flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="flex items-start gap-4 min-w-0">
+            <div class="w-12 h-12 rounded-2xl bg-forest-blushLight text-forest-hazelnut flex items-center justify-center shrink-0">
+              <i data-lucide="file-question" class="w-6 h-6"></i>
+            </div>
+            <div class="min-w-0">
+              <h4 class="font-bold text-base text-forest-hazelnut truncate">${escapeHTML(item.fileName)}</h4>
+              <p class="text-xs text-forest-hazelnutLight mt-0.5">${escapeHTML(item.reason || 'Requiere confirmación manual')} · ${formatDateTime(item.uploadedAt)}</p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button onclick="previewDocument('${item.id}', 'pending')" class="px-3.5 py-2 rounded-xl bg-forest-beige hover:bg-forest-sand text-forest-hazelnut text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
+              <i data-lucide="eye" class="w-4 h-4"></i>
+              <span>Vista previa</span>
+            </button>
+            <button onclick="openPendingAssignModal('${item.id}')" class="px-4 py-2 rounded-xl bg-forest-moss hover:bg-forest-mossDark text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
+              <i data-lucide="user-check" class="w-4 h-4"></i>
+              <span>Asignar estudiante</span>
+            </button>
+            <button onclick="confirmDeletePending('${item.id}')" class="p-2 rounded-xl bg-forest-cream hover:bg-forest-blushLight border border-forest-sand text-red-700 cursor-pointer" title="Descartar">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    window.renderHistoryView = function() {
+      const searchVal = normalizeText(document.getElementById('history-search')?.value || '');
+      const filtered = appState.historyLogs.filter(h =>
+        normalizeText(h.fileName).includes(searchVal) || normalizeText(h.studentName).includes(searchVal)
+      );
+      const container = document.getElementById('history-list-container');
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="py-10 text-center text-xs sm:text-sm text-forest-hazelnutLight">
+            No hay movimientos registrados aún.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map(log => `
+        <div class="p-3.5 rounded-2xl bg-forest-cream/80 border border-forest-sand/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-xs sm:text-sm font-bold text-forest-hazelnut truncate">${escapeHTML(log.fileName)}</p>
+            <p class="text-xs text-forest-mossDark font-medium">
+              Carpeta: <span class="font-bold">${escapeHTML(log.studentName)}</span> · <span class="text-forest-hazelnutLight font-normal">${escapeHTML(log.action || '')}</span>
+            </p>
+          </div>
+          <span class="text-[11px] text-forest-hazelnutLight shrink-0">${formatDateTime(log.timestamp)}</span>
+        </div>
+      `).join('');
+    };
+
+    // -------------------------------------------------------------------------
+    // 8. ADMINISTRACIÓN DE DOCUMENTOS: VISOR, DESCARGA, RENOMBRAR, MOVER, ELIMINAR
+    // -------------------------------------------------------------------------
+    window.previewDocument = function(docId, sourceType) {
+      const item = sourceType === 'pending'
+        ? appState.pendingDocs.find(d => d.id === docId)
+        : appState.evidences.find(d => d.id === docId);
+
+      if (!item || !item.fileData) {
+        showToast('No se encontró el contenido del documento.', 'error');
+        return;
+      }
+
+      const blobUrl = base64ToBlobUrl(item.fileData, item.mimeType || 'application/pdf');
+      document.getElementById('viewer-title').textContent = item.fileName;
+      document.getElementById('viewer-subtitle').textContent = sourceType === 'pending'
+        ? 'Pendiente de identificar'
+        : `Carpeta: ${item.studentName}`;
+
+      const dlBtn = document.getElementById('viewer-download-btn');
+      dlBtn.onclick = () => downloadDocument(docId, sourceType);
+
+      const viewerBody = document.getElementById('viewer-body');
+      if ((item.mimeType || '').startsWith('image/')) {
+        viewerBody.innerHTML = `<img src="${blobUrl}" alt="${escapeHTML(item.fileName)}" class="max-w-full max-h-full rounded-xl shadow-xs object-contain" />`;
+      } else {
+        viewerBody.innerHTML = `<iframe src="${blobUrl}" class="w-full h-full rounded-xl border-0"></iframe>`;
+      }
+
+      document.getElementById('viewer-modal').classList.remove('hidden');
+    };
+
+    window.closeViewerModal = function() {
+      document.getElementById('viewer-modal').classList.add('hidden');
+      document.getElementById('viewer-body').innerHTML = '';
+    };
+
+    window.downloadDocument = function(docId, sourceType) {
+      const item = sourceType === 'pending'
+        ? appState.pendingDocs.find(d => d.id === docId)
+        : appState.evidences.find(d => d.id === docId);
+      if (!item || !item.fileData) return;
+
+      const blobUrl = base64ToBlobUrl(item.fileData, item.mimeType || 'application/pdf');
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.download = item.fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    };
+
+    // Modal de Asignación (Pendientes) o Reasignación (Mover carpeta)
+    window.openPendingAssignModal = function(pendingId) {
+      appState.assignContext = { mode: 'pending', docId: pendingId };
+      document.getElementById('assign-modal-title').textContent = 'Confirmar identidad del estudiante';
+      document.getElementById('assign-modal-desc').textContent = 'Selecciona la carpeta del estudiante o escribe su nombre completo para organizar este documento.';
+      populateAssignSelect();
+      document.getElementById('assign-student-input').value = '';
+      document.getElementById('assign-modal').classList.remove('hidden');
+    };
+
+    window.openReassignModal = function(evidenceId) {
+      appState.assignContext = { mode: 'reassign', docId: evidenceId };
+      document.getElementById('assign-modal-title').textContent = 'Mover documento a otra carpeta';
+      document.getElementById('assign-modal-desc').textContent = 'Elige la carpeta de destino. Los contadores de evidencias se actualizarán automáticamente.';
+      populateAssignSelect();
+      document.getElementById('assign-student-input').value = '';
+      document.getElementById('assign-modal').classList.remove('hidden');
+    };
+
+    function populateAssignSelect() {
+      const select = document.getElementById('assign-existing-select');
+      select.innerHTML = '<option value="">-- Crear o escribir nuevo nombre --</option>' +
+        appState.students.map(s => `<option value="${escapeHTML(s.displayName)}">${escapeHTML(s.displayName)}</option>`).join('');
+    }
+
+    window.onSelectExistingStudent = function(val) {
+      if (val) {
+        document.getElementById('assign-student-input').value = val;
+      }
+    };
+
+    window.closeAssignModal = function() {
+      document.getElementById('assign-modal').classList.add('hidden');
+      appState.assignContext = null;
+    };
+
+    window.confirmAssignAction = async function() {
+      const rawName = document.getElementById('assign-student-input').value.trim();
+      if (!rawName) {
+        showToast('Por favor escribe o selecciona el nombre del estudiante.', 'warning');
+        return;
+      }
+
+      const ctx = appState.assignContext;
+      if (!ctx) return;
+
+      try {
+        const targetStudent = await findOrCreateStudent(rawName);
+
+        if (ctx.mode === 'pending') {
+          const pendingItem = appState.pendingDocs.find(p => p.id === ctx.docId);
+          if (!pendingItem) return;
+
+          await saveEvidenceToStudent({
+            student: targetStudent,
+            fileName: pendingItem.fileName,
+            mimeType: pendingItem.mimeType,
+            fileSize: pendingItem.fileSize,
+            fileHash: pendingItem.fileHash,
+            base64Data: pendingItem.fileData,
+            methodLabel: 'Confirmado manualmente por el docente'
+          });
+
+          await deleteDoc(getUserDoc('pending_docs', pendingItem.id));
+          showToast(`Tu documento ya está organizado en ${targetStudent.displayName}.`, 'success');
+        } else if (ctx.mode === 'reassign') {
+          const evItem = appState.evidences.find(e => e.id === ctx.docId);
+          if (!evItem) return;
+
+          await updateDoc(getUserDoc('evidences', evItem.id), {
+            studentId: targetStudent.id,
+            studentName: targetStudent.displayName,
+            classificationMethod: 'Reasignado manualmente'
+          });
+
+          await updateDoc(getUserDoc('students', targetStudent.id), {
+            lastSubmissionAt: Date.now()
+          });
+
+          showToast(`Documento movido a la carpeta de ${targetStudent.displayName}.`, 'success');
+        }
+
+        closeAssignModal();
+      } catch (err) {
+        console.error('Error asignando documento:', err);
+        showToast('No se pudo completar la asignación.', 'error');
+      }
+    };
+
+    // Diálogos personalizados (sin alert ni confirm nativos)
+    function openCustomDialog({ title, message, showInput = false, defaultValue = '', onConfirm }) {
+      document.getElementById('dialog-title').textContent = title;
+      document.getElementById('dialog-message').textContent = message;
+      const inputWrap = document.getElementById('dialog-input-wrapper');
+      const inputEl = document.getElementById('dialog-input');
+
+      if (showInput) {
+        inputWrap.classList.remove('hidden');
+        inputEl.value = defaultValue;
+      } else {
+        inputWrap.classList.add('hidden');
+      }
+
+      const confirmBtn = document.getElementById('dialog-confirm-btn');
+      confirmBtn.onclick = async () => {
+        await onConfirm(inputEl.value);
+        closeCustomDialog();
+      };
+
+      document.getElementById('custom-dialog-modal').classList.remove('hidden');
+    }
+
+    window.closeCustomDialog = function() {
+      document.getElementById('custom-dialog-modal').classList.add('hidden');
+    };
+
+    window.openNewStudentModal = function() {
+      openCustomDialog({
+        title: 'Crear carpeta de estudiante',
+        message: 'Escribe el nombre completo del estudiante para abrir su expediente individual.',
+        showInput: true,
+        onConfirm: async (val) => {
+          if (!val || !val.trim()) return;
+          const st = await findOrCreateStudent(val.trim());
+          showToast(`Carpeta creada para ${st.displayName}.`, 'success');
+          openStudentFolder(st.id);
+        }
+      });
+    };
+
+    window.openRenameStudentModal = function() {
+      const st = appState.students.find(s => s.id === appState.selectedStudentId);
+      if (!st) return;
+      openCustomDialog({
+        title: 'Editar nombre del estudiante',
+        message: 'Se actualizará el nombre de la carpeta y de todos sus registros asociados.',
+        showInput: true,
+        defaultValue: st.displayName,
+        onConfirm: async (val) => {
+          if (!val || !val.trim()) return;
+          const newDisplay = toTitleCaseSpanish(val.trim());
+          const newNorm = normalizeText(newDisplay);
+          await updateDoc(getUserDoc('students', st.id), {
+            displayName: newDisplay,
+            normalizedName: newNorm
+          });
+          // Actualizar nombre en sus evidencias
+          const docs = appState.evidences.filter(e => e.studentId === st.id);
+          for (const d of docs) {
+            await updateDoc(getUserDoc('evidences', d.id), { studentName: newDisplay });
+          }
+          showToast('Nombre actualizado correctamente.', 'success');
+        }
+      });
+    };
+
+    window.openRenameDocumentModal = function(docId) {
+      const docItem = appState.evidences.find(e => e.id === docId);
+      if (!docItem) return;
+      openCustomDialog({
+        title: 'Renombrar documento',
+        message: 'Escribe el nuevo nombre para este archivo dentro de la carpeta.',
+        showInput: true,
+        defaultValue: docItem.fileName,
+        onConfirm: async (val) => {
+          if (!val || !val.trim()) return;
+          await updateDoc(getUserDoc('evidences', docId), { fileName: val.trim() });
+          showToast('Archivo renombrado.', 'success');
+        }
+      });
+    };
+
+    window.confirmDeleteEvidence = function(docId) {
+      const docItem = appState.evidences.find(e => e.id === docId);
+      if (!docItem) return;
+      openCustomDialog({
+        title: 'Eliminar evidencia',
+        message: `¿Deseas eliminar "${docItem.fileName}" de la carpeta de ${docItem.studentName}? El contador se actualizará automáticamente.`,
+        showInput: false,
+        onConfirm: async () => {
+          await deleteDoc(getUserDoc('evidences', docId));
+          showToast('Documento eliminado correctamente.', 'info');
+        }
+      });
+    };
+
+    window.confirmDeletePending = function(pendingId) {
+      openCustomDialog({
+        title: 'Descartar documento pendiente',
+        message: '¿Deseas eliminar este archivo de la bandeja de pendientes?',
+        showInput: false,
+        onConfirm: async () => {
+          await deleteDoc(getUserDoc('pending_docs', pendingId));
+          showToast('Documento descartado.', 'info');
+        }
+      });
+    };
+
+    // -------------------------------------------------------------------------
+    // 9. EXPORTACIÓN DEL REGISTRO GENERAL A EXCEL (CSV UTF-8 CON BOM)
+    // -------------------------------------------------------------------------
+    window.exportRegistryToCSV = function() {
+      if (appState.students.length === 0) {
+        showToast('No hay registros de estudiantes para exportar aún.', 'warning');
+        return;
+      }
+
+      const headers = ['N.º', 'Nombre del estudiante', 'Evidencias recibidas', 'Última recepción'];
+      const rows = appState.students.map((st, idx) => {
+        const docs = appState.evidences.filter(e => e.studentId === st.id);
+        const lastDate = docs.length > 0 ? formatDateTime(docs[0].uploadedAt) : 'Sin entregas';
+        return [
+          idx + 1,
+          `"${st.displayName.replace(/"/g, '""')}"`,
+          docs.length,
+          `"${lastDate}"`
+        ].join(',');
+      });
+
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Registro_Evidencias_deer_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      showToast('Tabla exportada para Excel correctamente.', 'success');
+    };
+
+    // -------------------------------------------------------------------------
+    // 10. NOTIFICACIONES AMIGABLES Y SEGURIDAD XSS
+    // -------------------------------------------------------------------------
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      let colors = 'bg-forest-warm border-forest-sand text-forest-hazelnut';
+      let icon = 'sparkles';
+
+      if (type === 'success') {
+        colors = 'bg-forest-sageLight border-forest-moss/40 text-forest-mossDark';
+        icon = 'check-circle-2';
+      } else if (type === 'warning') {
+        colors = 'bg-forest-blushLight border-forest-blush text-forest-hazelnut';
+        icon = 'alert-circle';
+      } else if (type === 'error') {
+        colors = 'bg-red-50 border-red-200 text-red-900';
+        icon = 'x-circle';
+      }
+
+      toast.className = `pointer-events-auto border rounded-2xl px-4 py-3 shadow-soft flex items-center gap-3 text-xs sm:text-sm font-medium transition-all duration-300 ${colors}`;
+      toast.innerHTML = `
+        <i data-lucide="${icon}" class="w-4 h-4 shrink-0"></i>
+        <span class="flex-1">${escapeHTML(message)}</span>
+      `;
+
+      container.appendChild(toast);
+      lucide.createIcons();
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 4200);
+    }
+
+    function escapeHTML(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    window.dismissWelcome = function() {
+      document.getElementById('welcome-banner').classList.add('hidden');
+      sessionStorage.setItem('deer_welcomed', '1');
+    };
+
+    // -------------------------------------------------------------------------
+    // 11. ARRANQUE DE LA APLICACIÓN
+    // -------------------------------------------------------------------------
+    window.addEventListener('DOMContentLoaded', () => {
+      // Inyectar ilustraciones del Venadito
+      document.getElementById('header-deer-slot').innerHTML = getDeerSVG();
+      document.getElementById('dropzone-deer-slot').innerHTML = getDeerSVG();
+      document.getElementById('pending-deer-slot').innerHTML = getDeerSVG();
+      document.getElementById('welcome-deer-slot').innerHTML = getDeerSVG();
+
+      if (!sessionStorage.getItem('deer_welcomed')) {
+        document.getElementById('welcome-banner').classList.remove('hidden');
+      }
+
+      switchTab('dashboard');
+      lucide.createIcons();
+      initFirebase();
+    });
+  </script>
+</body>
+</html>
